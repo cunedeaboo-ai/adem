@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صالون الحارة</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:#eef5f2;font:16px Tahoma,sans-serif}
+#bell{border:0;background:#f26a3d;color:#10312c;font:bold 17px Tahoma,sans-serif;padding:14px}
+iframe{flex:1;border:0;width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<button id="bell" hidden>🔔 فعّل إشعارات العروض</button>
+<iframe src="https://script.google.com/macros/s/AKfycbyC3JFm6kh2fHxljpLEjrNT7G-9IEeGB1hutevon17m1fjt59CausCikgAh9A765QvB/exec"></iframe>
+<script>
+let card = '', os = null;
+try { card = localStorage.getItem('card') || ''; } catch (e) {}
+
+// البطاقة بتبعت رقم الزبون لهالصفحة
+window.addEventListener('message', e => {
+  if (!e.origin.endsWith('.googleusercontent.com') || !e.data || !e.data.cardId) return;
+  card = String(e.data.cardId);
+  try { localStorage.setItem('card', card); } catch (err) {}
+  if (os) os.login(card);
+});
+
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async OneSignal => {
+  await OneSignal.init({
+    appId: 'c294394b-3cf3-41e2-82dd-be2bef68e240',
+    serviceWorkerPath: 'adem/OneSignalSDKWorker.js',
+    serviceWorkerParam: { scope: '/adem/' }
+  });
+  os = OneSignal;
+  if (card) os.login(card);
+  const bell = document.getElementById('bell');
+  if (!OneSignal.Notifications.isPushSupported()) {
+    bell.textContent = 'للإشعارات على آيفون: مشاركة ثم "إضافة إلى الشاشة الرئيسية"';
+    bell.hidden = false;
+    return;
+  }
+  const update = () => { bell.hidden = !!OneSignal.User.PushSubscription.optedIn; };
+  OneSignal.User.PushSubscription.addEventListener('change', update);
+  bell.onclick = async () => { await OneSignal.User.PushSubscription.optIn(); update(); };
+  update();
+});
+</script>
+</body>
+</html>
