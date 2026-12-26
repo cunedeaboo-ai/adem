@@ -11,11 +11,13 @@ html,body{margin:0;height:100%}
 body{display:flex;flex-direction:column;background:#eef5f2;font:16px Tahoma,sans-serif}
 #bell{border:0;background:#f26a3d;color:#10312c;font:bold 17px Tahoma,sans-serif;padding:14px}
 iframe{flex:1;border:0;width:100%}
+#note{padding:4px 10px;text-align:center;direction:rtl}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<button id="bell" hidden>🔔 فعّل إشعارات العروض</button>
+<button id="bell">🔔 فعّل إشعارات العروض</button>
+<div id="note">عم يتحمّل...</div>
 <iframe src="https://script.google.com/macros/s/AKfycbyC3JFm6kh2fHxljpLEjrNT7G-9IEeGB1hutevon17m1fjt59CausCikgAh9A765QvB/exec"></iframe>
 <script>
 let card = '', os = null;
@@ -29,26 +31,45 @@ window.addEventListener('message', e => {
   if (os) os.login(card);
 });
 
+const bell = document.getElementById('bell');
+const note = t => { document.getElementById('note').textContent = t; };
+
+function state() {
+  if (typeof Notification === 'undefined') return note('هالمتصفح ما بيدعم الإشعارات. افتح بـ Chrome، أو على آيفون أضف الصفحة للشاشة الرئيسية');
+  if (Notification.permission === 'denied') return note('الإشعارات محظورة: اضغط الأيقونة يسار العنوان ثم الأذونات ثم سماح');
+  const on = os && os.User.PushSubscription.optedIn;
+  bell.hidden = !!on;
+  note(on ? 'الإشعارات مفعّلة ✅' : 'جاهز، اضغط الزر');
+}
+
+bell.onclick = async () => {
+  if (!os) return note('لسا ما جهز. السبب: ' + (failed || 'عم يتحمّل'));
+  try {
+    await os.Notifications.requestPermission();
+    await os.User.PushSubscription.optIn();
+  } catch (e) { return note('خطأ: ' + (e.message || e)); }
+  state();
+};
+
+let failed = '';
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 OneSignalDeferred.push(async OneSignal => {
-  await OneSignal.init({
-    appId: 'c294394b-3cf3-41e2-82dd-be2bef68e240',
-    serviceWorkerPath: 'adem/OneSignalSDKWorker.js',
-    serviceWorkerParam: { scope: '/adem/' }
-  });
-  os = OneSignal;
-  if (card) os.login(card);
-  const bell = document.getElementById('bell');
-  if (!OneSignal.Notifications.isPushSupported()) {
-    bell.textContent = 'للإشعارات على آيفون: مشاركة ثم "إضافة إلى الشاشة الرئيسية"';
-    bell.hidden = false;
-    return;
+  try {
+    await OneSignal.init({
+      appId: 'c294394b-3cf3-41e2-82dd-be2bef68e240',
+      serviceWorkerPath: 'adem/OneSignalSDKWorker.js',
+      serviceWorkerParam: { scope: '/adem/' }
+    });
+    os = OneSignal;
+    if (card) os.login(card);
+    OneSignal.User.PushSubscription.addEventListener('change', state);
+    state();
+  } catch (e) {
+    failed = e.message || String(e);
+    note('خطأ: ' + failed);
   }
-  const update = () => { bell.hidden = !!OneSignal.User.PushSubscription.optedIn; };
-  OneSignal.User.PushSubscription.addEventListener('change', update);
-  bell.onclick = async () => { await OneSignal.User.PushSubscription.optIn(); update(); };
-  update();
 });
+setTimeout(() => { if (!os && !failed) note('خدمة الإشعارات ما حمّلت. تأكد من Site URL بـ OneSignal، وسكّر مانع الإعلانات'); }, 12000);
 </script>
 </body>
 </html>
