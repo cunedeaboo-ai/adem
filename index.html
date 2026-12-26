@@ -6,6 +6,32 @@
 <title>صالون الحارة</title>
 <link rel="manifest" href="manifest.json">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+let card = '', os = null, failed = '';
+try { card = localStorage.getItem('card') || ''; } catch (e) {}
+
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async OneSignal => {
+  try {
+    await OneSignal.init({
+      appId: 'c294394b-3cf3-41e2-82dd-be2bef68e240',
+      safari_web_id: 'web.onesignal.auto.1afb9025-a2b0-4a54-8c00-23b218b2b39b',
+      serviceWorkerPath: 'adem/OneSignalSDKWorker.js',
+      serviceWorkerParam: { scope: '/adem/' }
+    });
+    os = OneSignal;
+    if (card) os.login(card);
+    OneSignal.User.PushSubscription.addEventListener('change', () => {
+      if (typeof state === 'function') state();
+    });
+    if (typeof state === 'function') state();
+  } catch (e) {
+    failed = e.message || String(e);
+    const el = document.getElementById('note');
+    if (el) el.textContent = 'خطأ: ' + failed;
+  }
+});
+</script>
 <style>
 html,body{margin:0;height:100%}
 body{display:flex;flex-direction:column;background:#eef5f2;font:16px Tahoma,sans-serif}
@@ -20,9 +46,6 @@ iframe{flex:1;border:0;width:100%}
 <div id="note">عم يتحمّل...</div>
 <iframe src="https://script.google.com/macros/s/AKfycbyC3JFm6kh2fHxljpLEjrNT7G-9IEeGB1hutevon17m1fjt59CausCikgAh9A765QvB/exec"></iframe>
 <script>
-let card = '', os = null;
-try { card = localStorage.getItem('card') || ''; } catch (e) {}
-
 // البطاقة بتبعت رقم الزبون لهالصفحة
 window.addEventListener('message', e => {
   if (!e.origin.endsWith('.googleusercontent.com') || !e.data || !e.data.cardId) return;
@@ -51,24 +74,6 @@ bell.onclick = async () => {
   state();
 };
 
-let failed = '';
-window.OneSignalDeferred = window.OneSignalDeferred || [];
-OneSignalDeferred.push(async OneSignal => {
-  try {
-    await OneSignal.init({
-      appId: 'c294394b-3cf3-41e2-82dd-be2bef68e240',
-      serviceWorkerPath: 'adem/OneSignalSDKWorker.js',
-      serviceWorkerParam: { scope: '/adem/' }
-    });
-    os = OneSignal;
-    if (card) os.login(card);
-    OneSignal.User.PushSubscription.addEventListener('change', state);
-    state();
-  } catch (e) {
-    failed = e.message || String(e);
-    note('خطأ: ' + failed);
-  }
-});
 setTimeout(() => { if (!os && !failed) note('خدمة الإشعارات ما حمّلت. تأكد من Site URL بـ OneSignal، وسكّر مانع الإعلانات'); }, 12000);
 </script>
 </body>
