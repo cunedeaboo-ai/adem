@@ -1,0 +1,9 @@
+{
+  "name": "صالون الحارة",
+  "short_name": "صالون الحارة",
+  "start_url": "/adem/",
+  "scope": "/adem/",
+  "display": "standalone",
+  "background_color": "#eef5f2",
+  "theme_color": "#0f5c50"
+}
